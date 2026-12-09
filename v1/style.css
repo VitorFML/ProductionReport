@@ -1,0 +1,288 @@
+:root {
+    /* Cores de Fundo e Texto */
+    --bg-body: #F4F7FE;
+    --bg-topbar: #0F172A; /* Azul Escuro Profundo */
+    --bg-card: #FFFFFF;
+    --text-main: #1E293B; /* Azul acinzentado escuro para texto */
+    --text-light: #64748B;
+    
+    /* Cores de Destaque */
+    --primary: #06B6D4; /* Ciano Elétrico */
+    --primary-hover: #0891B2;
+    --primary-gradient: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+    --accent-blue: #3B82F6;
+    
+    /* Estrutura */
+    --border: #E2E8F0;
+    --shadow: 0px 10px 25px rgba(15, 23, 42, 0.05);
+    --shadow-hover: 0px 15px 35px rgba(6, 182, 212, 0.15);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    background-color: var(--bg-body);
+    font-family: 'Segoe UI', Roboto, sans-serif;
+    color: var(--text-main);
+}
+
+.app-container { display: flex; flex-direction: column; min-height: 100vh; }
+
+/* Topbar Escura */
+.topbar {
+    background-color: var(--bg-topbar);
+    color: white;
+    padding: 15px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.logo { font-size: 1.6rem; font-weight: 800; letter-spacing: 1px; }
+.logo span { color: var(--primary); font-weight: 400; }
+
+.topbar-controls { display: flex; align-items: center; gap: 20px; }
+
+.search-bar { 
+    display: flex; align-items: center; gap: 15px; 
+    background: rgba(255, 255, 255, 0.1); padding: 8px 15px; 
+    border-radius: 20px; border: 1px solid rgba(255,255,255,0.1);
+}
+.search-bar label { font-weight: 600; color: #E2E8F0; }
+.date-picker { background: transparent; border: none; outline: none; font-size: 1rem; color: white; font-weight: 600; color-scheme: dark; }
+.btn-action { 
+    background: var(--primary); color: white; border: none; 
+    padding: 8px 20px; border-radius: 12px; font-weight: bold; 
+    cursor: pointer; transition: 0.2s; 
+}
+.btn-action:hover { background: var(--primary-hover); }
+
+.status-badge { background: rgba(255,255,255,0.1); color: white; padding: 10px 20px; border-radius: 20px; font-weight: bold; font-size: 0.85rem; }
+.status-badge-blue { background: #ECFEFF; color: var(--primary-hover); padding: 8px 15px; border-radius: 12px; font-weight: bold; }
+
+/* Área Principal */
+.main-content { flex: 1; padding: 40px; overflow-y: auto; max-width: 1600px; margin: 0 auto; width: 100%; }
+
+/* Banner Azul Escuro com Textos em Ciano */
+.welcome-banner {
+    background: var(--primary-gradient);
+    border-radius: 25px;
+    padding: 30px 40px;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 40px;
+    box-shadow: 0px 15px 25px rgba(15, 23, 42, 0.2);
+    border: 1px solid rgba(255,255,255,0.05);
+}
+.banner-text h2 { font-size: 2rem; margin-bottom: 5px; color: white; border: none; }
+.banner-text p { font-size: 1rem; color: #94A3B8; }
+.banner-stats { text-align: right; }
+.numero-gigante { font-size: 3.8rem; font-weight: 800; line-height: 1; color: var(--primary); text-shadow: 0px 0px 20px rgba(6, 182, 212, 0.4); }
+
+/* Layout e Cards */
+.dashboard-layout { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; animation: fadeIn 0.4s ease; }
+.section-title { margin-bottom: 25px; font-size: 1.2rem; color: var(--text-main); }
+
+.card {
+    background: var(--bg-card); border-radius: 25px; padding: 25px;
+    box-shadow: var(--shadow); margin-bottom: 30px; border: 1px solid var(--border);
+}
+.card h3 { color: var(--text-main); margin-bottom: 20px; font-size: 1.1rem; }
+.canvas-container { height: 250px; width: 100%; }
+
+/* Grid de Bancadas */
+.bancadas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; }
+.bancada-card {
+    background: var(--bg-card); border-radius: 20px; padding: 20px;
+    text-align: center; cursor: pointer; transition: 0.3s;
+    box-shadow: 0px 4px 15px rgba(15, 23, 42, 0.03); border: 1px solid var(--border);
+}
+.bancada-card:hover {
+    transform: translateY(-5px); box-shadow: var(--shadow-hover); border: 1px solid var(--primary);
+}
+.bancada-icon {
+    background: #ECFEFF; color: var(--primary); width: 40px; height: 40px;
+    border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 10px auto; font-weight: bold;
+}
+.bancada-nome { font-weight: 700; font-size: 0.95rem; color: var(--text-light); }
+.bancada-qtd { font-size: 1.8rem; color: var(--text-main); font-weight: 800; margin-top: 5px; }
+
+/* Tabelas */
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th, .data-table td { padding: 15px 10px; border-bottom: 1px solid var(--border); }
+.data-table th { color: var(--text-light); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; text-align: left; }
+.data-table td { font-weight: 600; color: var(--text-main); }
+.text-right { text-align: right; }
+.text-center { text-align: center; }
+
+/* Tela Detalhes */
+.detalhes-header { display: flex; align-items: center; gap: 20px; margin-bottom: 25px; }
+.btn-voltar { background: var(--bg-card); border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.02); padding: 10px 20px; border-radius: 12px; cursor: pointer; font-weight: bold; color: var(--text-light); transition: 0.2s; }
+.btn-voltar:hover { color: var(--text-main); transform: scale(1.05); border-color: var(--primary); }
+.serial-table { font-family: monospace; font-size: 1.1rem; }
+.serial-badge { background: #ECFEFF; color: var(--primary-hover); padding: 5px 10px; border-radius: 8px; border: 1px solid rgba(6, 182, 212, 0.2); }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+/* --- BARRA DE FILTROS --- */
+.filter-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 20px 30px;
+    margin-bottom: 30px;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.filter-group label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Button Group Segmentado */
+.button-group {
+    display: flex;
+    background: #F1F5F9;
+    border-radius: 12px;
+    padding: 4px;
+    border: 1px solid var(--border);
+}
+
+.btn-toggle {
+    background: transparent;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 8px;
+    color: var(--text-light);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-toggle:hover {
+    color: var(--text-main);
+}
+
+.btn-toggle.active {
+    background: var(--bg-card);
+    color: var(--primary);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+/* Dropdown e Inputs */
+.dropdown {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 10px 15px;
+    border-radius: 12px;
+    font-size: 1rem;
+    color: var(--text-main);
+    font-weight: 600;
+    outline: none;
+    font-family: inherit;
+    cursor: pointer;
+    min-width: 180px;
+}
+
+.dropdown:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.15);
+}
+
+/* Estilo base do campo de data */
+.date-picker {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 8px 15px;
+    border-radius: 12px;
+    font-size: 1rem;
+    color: var(--text-main);
+    font-weight: 700;
+    outline: none;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.date-picker:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.15);
+}
+
+/* A mágica para o ícone do calendário aparecer e mudar de cor */
+.date-picker::-webkit-calendar-picker-indicator {
+    display: block;
+    cursor: pointer;
+    width: 20px;
+    height: 20px;
+    opacity: 1;
+    transition: transform 0.2s ease;
+    
+    /* Esse filtro converte o ícone preto padrão do navegador para o Ciano (#06B6D4) */
+    filter: invert(56%) sepia(93%) saturate(2206%) hue-rotate(152deg) brightness(97%) contrast(96%);
+}
+
+/* Efeito ao passar o mouse em cima do ícone */
+.date-picker::-webkit-calendar-picker-indicator:hover {
+    transform: scale(1.15);
+}
+
+/* Etiquetas de Turno na Tabela de Seriais */
+.badge-turno {
+    font-size: 0.75rem;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+    margin-left: 10px;
+    text-transform: uppercase;
+}
+.turno-a {
+    background: #FFFBEB; /* Fundo amarelo suave */
+    color: #D97706;      /* Texto laranja escuro */
+    border: 1px solid #FEF3C7;
+}
+.turno-b {
+    background: #F1F5F9; /* Fundo cinza/azulado suave */
+    color: #475569;      /* Texto ardósia escuro */
+    border: 1px solid #E2E8F0;
+}
+
+/* --- ESTILOS PARA OS LOGÓTIPOS DOS CLIENTES --- */
+.btn-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 80px; /* Garante que os botões têm um tamanho mínimo uniforme */
+}
+
+.client-logo {
+    height: 22px; /* Ajuste este valor se quiser as imagens maiores ou menores */
+    width: auto;
+    object-fit: contain;
+    transition: all 0.3s ease;
+    
+    /* Efeito: Fica cinzento e um pouco transparente quando não está selecionado */
+    filter: grayscale(100%) opacity(50%); 
+}
+
+/* Quando o botão ganha a classe .active, a imagem volta à cor normal */
+.btn-toggle.active .client-logo {
+    filter: grayscale(0%) opacity(100%);
+    transform: scale(1.1); /* Dá um pequeno destaque de tamanho */
+}

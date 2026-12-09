@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Dashboard de Produção | e-Motors</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Exportação Excel gerada no navegador (sem requisições ao servidor) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- Topbar Flutuante Estilo Pílula -->
+      <div class="topbar-wrapper">
+        <header class="topbar-floating">
+          <!-- Esquerda: Links de Navegação -->
+          <nav class="nav-links">
+            <a href="http://brmanempipo01:1880/hub" class="nav-link">
+              <span class="nav-icon">⌂</span> Hub
+            </a>
+            <a href="http://brmanempipo01:1880/horahora" target="_blank" rel="noopener" class="nav-link nav-link-destaque" id="link-horahora">
+              <span class="nav-icon">◷</span> Hora a Hora
+              <!-- [REMOVER NOVIDADE] apagar a linha abaixo para tirar a etiqueta "NOVO" -->
+              <span class="nav-badge-novo">NOVO</span>
+            </a>
+
+            <!-- ===== [REMOVER NOVIDADE] INÍCIO: apagar daqui até o FIM para tirar o aviso ===== -->
+            <!-- Aviso de novidade apontando para o link do Hora a Hora -->
+            <div class="aviso-novidade" id="aviso-novidade" hidden role="dialog" aria-labelledby="aviso-novidade-titulo">
+              <div class="aviso-novidade-seta"></div>
+              <div class="aviso-novidade-topo">
+                <span class="aviso-novidade-tag">NOVIDADE</span>
+                <button class="aviso-novidade-fechar" onclick="fecharAvisoNovidade()" aria-label="Fechar">×</button>
+              </div>
+              <h4 id="aviso-novidade-titulo">A tela Hora a Hora já está disponível!</h4>
+              <p>Acompanhe a produção hora a hora, com filtros para focar no que importa.</p>
+              <ul id="aviso-novidade-lista"></ul>
+              <div class="aviso-novidade-acoes">
+                <button class="aviso-btn-secundario" onclick="fecharAvisoNovidade()">Entendi</button>
+                <a class="aviso-btn-primario" href="http://brmanempipo01:1880/horahora" target="_blank" rel="noopener" onclick="fecharAvisoNovidade()">Abrir Hora a Hora →</a>
+              </div>
+            </div>
+            <!-- ===== [REMOVER NOVIDADE] FIM ===== -->
+          </nav>
+
+          <!-- Centro: Logo -->
+          <div class="logo-center">eMotors</div>
+
+          <!-- Direita: Status -->
+          <div class="nav-actions">
+            <div id="status-conexao" class="status-badge">
+              <span class="status-indicator"></span> AGUARDANDO
+            </div>
+          </div>
+        </header>
+      </div>
+
+      <div class="main-content">
+        <!-- Barra de Filtros -->
+        <div class="filter-bar card">
+          <div class="filter-group">
+            <label>Cliente:</label>
+            <div class="button-group" id="cliente-group">
+              <button class="btn-toggle active" data-value="">Todos</button>
+              <button class="btn-toggle" data-value="GAZIN">
+                <img src="img/ecoflash.png" alt="Gazin" class="client-logo" />
+              </button>
+              <button class="btn-toggle" data-value="MOTOCHEFE">
+                <img
+                  src="img/motochefe.jpg"
+                  alt="Motochefe"
+                  class="client-logo"
+                />
+              </button>
+              <button class="btn-toggle" data-value="LEVAMOTORS">
+                <img src="img/leva.webp" alt="Levamotors" class="client-logo" />
+              </button>
+              <button class="btn-toggle" data-value="YADEA">
+                <img src="img/yadea.jpg" alt="Yadea" class="client-logo" />
+              </button>
+            </div>
+            <span id="aviso-cliente" class="aviso-cliente" hidden>
+              ⚠ Para períodos maiores que 1 dia, selecione um cliente
+            </span>
+          </div>
+
+          <div class="filter-group">
+            <label>Route Step:</label>
+            <select id="routestep-select" class="dropdown">
+              <option value="LINK EMOTORS">LINK</option>
+              <option value="EMOTORS PACKOUT">PACKOUT</option>
+              <option value="EMOTORS PREP. CHASSI">CHASSI</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label>Período <small class="label-hint">(máx. 2 meses)</small>:</label>
+            <div class="date-range">
+              <input type="date" id="data-inicio" class="date-picker" title="De" />
+              <span class="date-range-sep">até</span>
+              <input type="date" id="data-fim" class="date-picker" title="Até" />
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <label>Turno:</label>
+            <select id="turno-select" class="dropdown">
+              <option value="TODOS">Geral</option>
+              <option value="A">Comercial A</option>
+              <option value="B">Comercial B</option>
+            </select>
+          </div>
+
+          <button id="btn-gerar" onclick="buscarDadosCustomizados()" class="btn-action">
+            Gerar Relatório
+          </button>
+        </div>
+
+        <!-- TELA 1: DASHBOARD GERAL VERTICAL -->
+        <main id="view-dashboard" class="vertical-layout">
+          <!-- Banner Visão Geral Premium -->
+          <div class="welcome-banner" id="banner-visao-geral">
+            <div class="banner-header">
+              <div class="banner-text">
+                <h2>Visão Geral da Produção</h2>
+                <p>Consolidado de aprovações detalhado por cliente e modelo.</p>
+              </div>
+              <div class="banner-stats">
+                <div class="numero-gigante" id="lbl-total">0</div>
+                <span>Total Aprovado</span>
+              </div>
+            </div>
+
+            <!-- Totais por Cor -->
+            <div class="colors-overview" id="colors-overview-container"></div>
+
+            <div class="banner-divider"></div>
+
+            <!-- Grid Dinâmico de Clientes -->
+            <div class="clients-overview" id="clients-overview-container">
+              <!-- O JS injetará as listas de clientes aqui -->
+            </div>
+          </div>
+
+          <!-- Diagnóstico da consulta (para conferir com outros relatórios) -->
+          <details class="card diagnostico" id="painel-diagnostico" hidden>
+            <summary id="diagnostico-resumo">Diagnóstico da consulta</summary>
+            <div id="diagnostico-conteudo"></div>
+          </details>
+
+          <!-- Timeline Hora a Hora -->
+          <div class="card timeline-card">
+            <div class="timeline-header">
+              <h3 class="section-title" id="titulo-timeline">Comportamento Hora a Hora</h3>
+              <div class="filter-group filter-inline">
+                <label for="modelo-hora-select">Modelo:</label>
+                <select id="modelo-hora-select" class="dropdown" onchange="renderizarHoraPorModelo()" disabled>
+                  <option value="">Todos os modelos</option>
+                </select>
+              </div>
+            </div>
+            <!-- Rolagem lateral quando o período tem muitos pontos -->
+            <div class="timeline-scroll" id="timeline-scroll">
+              <div class="timeline-wrapper" id="timeline-wrapper">
+                <div class="canvas-container" style="height: 140px">
+                  <canvas id="graficoHora"></canvas>
+                </div>
+                <div id="timeline-labels" class="timeline-labels">
+                  <!-- Injetado via JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bancadas -->
+          <div class="bancadas-section">
+            <h3 class="section-title">Produção por Bancada</h3>
+            <div id="lista-bancadas" class="bancadas-container">
+              <p style="color: #64748b">
+                Gere o relatório para visualizar as bancadas.
+              </p>
+            </div>
+          </div>
+        </main>
+
+        <!-- TELA 2: DETALHES DA BANCADA -->
+        <main id="view-detalhes" class="vertical-layout" style="display: none">
+          <div class="detalhes-header">
+            <button onclick="voltarParaDashboard()" class="btn-voltar">
+              ← Voltar
+            </button>
+            <h2 id="detalhe-titulo-bancada">Bancada</h2>
+            <div class="status-badge-blue" id="detalhe-total-bancada">
+              Total: 0
+            </div>
+            <div class="detalhe-cores" id="detalhe-cores-bancada"></div>
+            <button onclick="exportarBancadaExcel()" class="btn-excel">⤓ Exportar Excel</button>
+          </div>
+
+          <div class="card table-card">
+            <h3>Rastreabilidade de Seriais</h3>
+            <table class="data-table serial-table">
+              <thead>
+                <tr>
+                  <th>Número de Série</th>
+                  <th>Modelo</th>
+                  <th>Cor</th>
+                  <th class="text-right">Registro do Sistema</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-seriais-bancada"></tbody>
+            </table>
+          </div>
+        </main>
+
+        <!-- TELA 3: SERIAIS DO MODELO SEPARADOS POR COR -->
+        <main id="view-modelo" class="vertical-layout" style="display: none">
+          <div class="detalhes-header">
+            <button onclick="voltarParaDashboard()" class="btn-voltar">
+              ← Voltar
+            </button>
+            <h2 id="modelo-titulo">Modelo</h2>
+            <div class="status-badge-blue" id="modelo-total">Total: 0</div>
+            <span class="modelo-periodo" id="modelo-periodo"></span>
+            <button onclick="exportarModeloExcel()" class="btn-excel">⤓ Exportar Excel</button>
+          </div>
+
+          <div class="cores-grid" id="modelo-cores-grid">
+            <!-- Uma coluna por cor, injetada via JS -->
+          </div>
+        </main>
+      </div>
+    </div>
+    <script src="script.js"></script>
+  </body>
+</html>

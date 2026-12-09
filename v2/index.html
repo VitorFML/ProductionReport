@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Dashboard de Produção | e-Motors</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- Topbar Flutuante Estilo Pílula -->
+      <div class="topbar-wrapper">
+        <header class="topbar-floating">
+          <!-- Esquerda: Links de Navegação -->
+          <nav class="nav-links">
+            <a href="http://brmanempipo01:1880/hub" class="nav-link">Hub</a>
+            <a href="#" class="nav-link">Hora a Hora</a>
+          </nav>
+
+          <!-- Centro: Logo -->
+          <div class="logo-center">eMotors</div>
+
+          <!-- Direita: Status -->
+          <div class="nav-actions">
+            <div id="status-conexao" class="status-badge">
+              <span class="status-indicator"></span> AGUARDANDO
+            </div>
+          </div>
+        </header>
+      </div>
+
+      <div class="main-content">
+        <!-- Barra de Filtros -->
+        <div class="filter-bar card">
+          <div class="filter-group">
+            <label>Cliente:</label>
+            <div class="button-group" id="cliente-group">
+              <button class="btn-toggle active" data-value="">Todos</button>
+              <button class="btn-toggle" data-value="GAZIN">
+                <img src="img/ecoflash.png" alt="Gazin" class="client-logo" />
+              </button>
+              <button class="btn-toggle" data-value="MOTOCHEFE">
+                <img
+                  src="img/motochefe.jpg"
+                  alt="Motochefe"
+                  class="client-logo"
+                />
+              </button>
+              <button class="btn-toggle" data-value="LEVAMOTORS">
+                <img src="img/leva.webp" alt="Levamotors" class="client-logo" />
+              </button>
+              <button class="btn-toggle" data-value="YADEA">
+                <img src="img/yadea.jpg" alt="Yadea" class="client-logo" />
+              </button>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <label>Route Step:</label>
+            <select id="routestep-select" class="dropdown">
+              <option value="LINK EMOTORS">LINK</option>
+              <option value="EMOTORS PACKOUT">PACKOUT</option>
+              <option value="EMOTORS PREP. CHASSI">CHASSI</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label>Data:</label>
+            <input type="date" id="data-producao" class="date-picker" />
+          </div>
+
+          <div class="filter-group">
+            <label>Turno:</label>
+            <select id="turno-select" class="dropdown">
+              <option value="TODOS">Geral</option>
+              <option value="A">Comercial A</option>
+              <option value="B">Comercial B</option>
+            </select>
+          </div>
+
+          <button onclick="buscarDadosCustomizados()" class="btn-action">
+            Gerar Relatório
+          </button>
+        </div>
+
+        <!-- TELA 1: DASHBOARD GERAL VERTICAL -->
+        <main id="view-dashboard" class="vertical-layout">
+          <!-- Banner Visão Geral Premium -->
+          <div class="welcome-banner" id="banner-visao-geral">
+            <div class="banner-header">
+              <div class="banner-text">
+                <h2>Visão Geral da Produção</h2>
+                <p>Consolidado de aprovações detalhado por cliente e modelo.</p>
+              </div>
+              <div class="banner-stats">
+                <div class="numero-gigante" id="lbl-total">0</div>
+                <span>Total Aprovado</span>
+              </div>
+            </div>
+
+            <div class="banner-divider"></div>
+
+            <!-- Grid Dinâmico de Clientes -->
+            <div class="clients-overview" id="clients-overview-container">
+              <!-- O JS injetará as listas de clientes aqui -->
+            </div>
+          </div>
+
+          <!-- Timeline Hora a Hora -->
+          <div class="card timeline-card">
+            <h3 class="section-title">Comportamento Hora a Hora</h3>
+            <div class="timeline-wrapper">
+              <div class="canvas-container" style="height: 140px">
+                <canvas id="graficoHora"></canvas>
+              </div>
+              <div id="timeline-labels" class="timeline-labels">
+                <!-- Injetado via JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Bancadas -->
+          <div class="bancadas-section">
+            <h3 class="section-title">Produção por Bancada</h3>
+            <div id="lista-bancadas" class="bancadas-container">
+              <p style="color: #64748b">
+                Gere o relatório para visualizar as bancadas.
+              </p>
+            </div>
+          </div>
+        </main>
+
+        <!-- TELA 2: DETALHES DA BANCADA -->
+        <main id="view-detalhes" class="vertical-layout" style="display: none">
+          <div class="detalhes-header">
+            <button onclick="voltarParaDashboard()" class="btn-voltar">
+              ← Voltar
+            </button>
+            <h2 id="detalhe-titulo-bancada">Bancada</h2>
+            <div class="status-badge-blue" id="detalhe-total-bancada">
+              Total: 0
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <h3>Rastreabilidade de Seriais</h3>
+            <table class="data-table serial-table">
+              <thead>
+                <tr>
+                  <th>Número de Série</th>
+                  <th class="text-right">Registro do Sistema</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-seriais-bancada"></tbody>
+            </table>
+          </div>
+        </main>
+      </div>
+    </div>
+    <script src="script.js"></script>
+  </body>
+</html>

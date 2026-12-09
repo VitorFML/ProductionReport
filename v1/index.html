@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard de Produção</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        
+        <!-- Nova Topbar Fixa -->
+        <header class="topbar">
+            <div class="logo">e-<span>Motors</span>|Production</div>
+            <div id="status-conexao" class="status-badge">⚪ AGUARDANDO...</div>
+        </header>
+
+        <div class="main-content">
+
+            <div class="filter-bar card">
+                
+                <div class="filter-group">
+                    <label>Cliente:</label>
+                    <div class="button-group" id="cliente-group">
+                        <button class="btn-toggle active" data-value="">Todos</button>
+                        <button class="btn-toggle" data-value="GAZIN">
+                            <img src="img/ecoflash.png" alt="Gazin" class="client-logo">
+                        </button>
+                        <button class="btn-toggle" data-value="MOTOCHEFE">
+                            <img src="img/motochefe.jpg" alt="Motochefe" class="client-logo">
+                        </button>
+                        <button class="btn-toggle" data-value="LEVAMOTORS">
+                            <img src="img/leva.webp" alt="Levamotors" class="client-logo">
+                        </button>
+                        <button class="btn-toggle" data-value="YADEA">
+                            <img src="img/yadea.jpg" alt="Yadea" class="client-logo">
+                        </button>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label>Route Step:</label>
+                    <select id="routestep-select" class="dropdown">
+                        <option value="LINK EMOTORS">LINK</option>
+                        <option value="EMOTORS PACKOUT">PACKOUT</option>
+                        <option value="EMOTORS PREP. CHASSI">CHASSI</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label>Data:</label>
+                    <input type="date" id="data-producao" class="date-picker">
+                </div>
+
+                <div class="filter-group">
+                    <label>Turno:</label>
+                    <select id="turno-select" class="dropdown">
+                        <option value="TODOS">Geral</option>
+                        <option value="A">Comercial A</option>
+                        <option value="B">Comercial B</option>
+                    </select>
+                </div>
+
+                <button onclick="buscarDadosCustomizados()" class="btn-action">Gerar Relatório</button>
+            </div>
+
+        <!-- Conteúdo Principal -->
+        <div class="main-content">
+
+            <!-- Banner Vibrante -->
+            <div class="welcome-banner">
+                <div class="banner-text">
+                    <h2>Visão Geral da Produção</h2>
+                    <p>Acompanhamento de unidades aprovadas.</p>
+                </div>
+                <div class="banner-stats">
+                    <div class="numero-gigante" id="lbl-total">0</div>
+                    <span>Total Aprovado</span>
+                </div>
+            </div>
+
+            <!-- TELA 1: DASHBOARD GERAL -->
+            <main id="view-dashboard" class="dashboard-layout">
+                
+                <!-- Lado Esquerdo: Cards de Bancada -->
+                <div class="left-column">
+                    <h3 class="section-title">Produção por Bancada</h3>
+                    <div id="lista-bancadas" class="bancadas-grid">
+                        <p style="color: #8f9bba;">Gere o relatório para visualizar as bancadas.</p>
+                    </div>
+                </div>
+
+                <!-- Lado Direito: Gráficos e Tabelas -->
+                <div class="right-column">
+                    <div class="card chart-card">
+                        <h3>Curva Hora a Hora</h3>
+                        <div class="canvas-container">
+                            <canvas id="graficoHora"></canvas>
+                        </div>
+                    </div>
+                    <div class="card table-card">
+                        <h3>Detalhamento (Geral)</h3>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Horário</th>
+                                    <th class="text-right">Qtd</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela-hora-geral">
+                                <tr><td colspan="2" class="text-center">Sem dados</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+
+            <!-- TELA 2: DETALHES DA BANCADA (Oculta por padrão) -->
+            <main id="view-detalhes" class="dashboard-layout" style="display: none;">
+                
+                <div class="left-column">
+                    <div class="detalhes-header">
+                        <button onclick="voltarParaDashboard()" class="btn-voltar">← Voltar</button>
+                        <h2 id="detalhe-titulo-bancada">Bancada</h2>
+                        <div class="status-badge-blue" id="detalhe-total-bancada">Total: 0</div>
+                    </div>
+
+                    <div class="card table-card">
+                        <h3>Rastreabilidade de Seriais</h3>
+                        <table class="data-table serial-table">
+                            <thead>
+                                <tr>
+                                    <th>Número de Série</th>
+                                    <th class="text-right">Registro do Sistema</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela-seriais-bancada"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="right-column" style="margin-top: 60px;">
+                    <div class="card table-card">
+                        <h3>Hora a Hora (Nesta Bancada)</h3>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Horário</th>
+                                    <th class="text-right">Qtd</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela-hora-bancada"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>

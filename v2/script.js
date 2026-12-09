@@ -1,0 +1,442 @@
+Chart.defaults.color = '#64748B'; 
+Chart.defaults.font.family = 'Segoe UI, Roboto, sans-serif';
+
+let chartHora;
+let cacheDadosGerais = null;
+
+document.addEventListener("DOMContentLoaded", () => {
+    const hoje = new Date();
+    // Monta a data no fuso local extraindo dia, mês e ano separadamente
+    const ano = hoje.getFullYear();
+    const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+    const dia = String(hoje.getDate()).padStart(2, '0');
+    
+    document.getElementById('data-producao').value = `${ano}-${mes}-${dia}`;
+
+    const toggleButtons = document.querySelectorAll('.btn-toggle');
+    toggleButtons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const clickedBtn = e.currentTarget; 
+            toggleButtons.forEach(b => b.classList.remove('active'));
+            clickedBtn.classList.add('active');
+        });
+    });
+});
+
+function ordenarHorasTurno(chaves) {
+    return chaves.sort((a, b) => {
+        let horaA = parseInt(a.substring(0, 2));
+        let horaB = parseInt(b.substring(0, 2));
+        let pesoA = horaA < 6 ? horaA + 24 : horaA;
+        let pesoB = horaB < 6 ? horaB + 24 : horaB;
+        return pesoA - pesoB;
+    });
+}
+
+function formatarNomeFamilia(nomeOriginal) {
+    if (!nomeOriginal) return "N/D";
+    
+    // Lista de palavras genéricas que você quer abstrair
+    const palavrasIgnoradas = ["SCOOTER", "BIKE", "MOTO", "EMOTORS", "YADEA"]; 
+    
+    let partes = nomeOriginal.trim().split(' ');
+    
+    // Filtra mantendo apenas as palavras que NÃO estão na lista de ignoradas
+    let partesFiltradas = partes.filter(palavra => !palavrasIgnoradas.includes(palavra.toUpperCase()));
+    
+    // Se sobrar alguma palavra após o filtro, retorna elas
+    if (partesFiltradas.length > 0) {
+        return partesFiltradas.join(' ');
+    }
+    
+    // Se a filtração apagar tudo (ex: o nome era APENAS "YADEA"), retorna o original para não ficar vazio
+    return nomeOriginal; 
+}
+
+async function buscarDadosCustomizados() {
+    const inputData = document.getElementById('data-producao').value;
+    if (!inputData) return;
+
+    const routeStep = document.getElementById('routestep-select').value;
+    const turno = document.getElementById('turno-select').value; 
+    
+    const btnClienteAtivo = document.querySelector('.btn-toggle.active');
+    const cliente = btnClienteAtivo ? btnClienteAtivo.getAttribute('data-value') : "";
+
+    const startFormatado = encodeURIComponent(`${inputData}T06:00:00`);
+    const dataBase = new Date(`${inputData}T00:00:00`);
+    dataBase.setDate(dataBase.getDate() + 1); 
+    const endFormatado = encodeURIComponent(`${dataBase.toISOString().split('T')[0]}T05:59:59`);
+
+    const statusBadge = document.getElementById('status-conexao');
+    statusBadge.innerHTML = '<span class="status-indicator"></span> PROCESSANDO...';
+    statusBadge.style.color = '#06B6D4';
+
+    try {
+        const url = `http://brmanempipo01:1880/api/producao?start=${startFormatado}&end=${endFormatado}&routestep=${encodeURIComponent(routeStep)}&cliente=${encodeURIComponent(cliente)}&turno=${turno}`;
+        
+        const response = await fetch(url);
+        const dados = await response.json();
+console.log("URL BUSCADA:", url);
+console.log("DADOS RECEBIDOS DO NODE-RED:", dados);
+        
+
+        if (!dados.geral || dados.geral.total === 0 || Object.keys(dados).length === 0) {
+            statusBadge.innerHTML = '<span class="status-indicator"></span> RELATÓRIO VAZIO';
+            statusBadge.style.color = '#94A3B8';
+            document.getElementById('lbl-total').innerText = "0";
+            
+            document.getElementById('lista-bancadas').innerHTML = '<p style="color: #64748B;">Nenhum registro para este filtro.</p>';
+            
+            const containerClientes = document.getElementById('clients-overview-container');
+            if (containerClientes) containerClientes.innerHTML = '';
+            
+            document.getElementById('timeline-labels').innerHTML = '';
+            
+            if (chartHora) {
+                chartHora.data.labels = [];
+                chartHora.data.datasets[0].data = [];
+                chartHora.update();
+            }
+            return; 
+        }
+
+        cacheDadosGerais = dados; 
+        document.getElementById('lbl-total').innerText = dados.geral.total;
+
+        // --- LÓGICA DO PAINEL DE CLIENTES E MODELOS (Visão Geral) ---
+        let resumoClientes = {};
+
+        Object.keys(dados.porResource).forEach(resName => {
+            let res = dados.porResource[resName];
+            let clienteItem = res.cliente ? res.cliente.toUpperCase() : "OUTROS"; 
+            
+            let familiaFormatada = formatarNomeFamilia(res.familyName);
+
+            if (!resumoClientes[clienteItem]) {
+                resumoClientes[clienteItem] = { total: 0, modelos: {} };
+            }
+            
+            resumoClientes[clienteItem].total += res.total;
+            
+            if (!resumoClientes[clienteItem].modelos[familiaFormatada]) {
+                resumoClientes[clienteItem].modelos[familiaFormatada] = 0;
+            }
+            resumoClientes[clienteItem].modelos[familiaFormatada] += res.total;
+        });
+
+        const containerClientes = document.getElementById('clients-overview-container');
+        if (containerClientes) {
+            containerClientes.innerHTML = '';
+
+            const logosClientes = {
+                "GAZIN": "img/ecoflash.png",
+                "MOTOCHEFE": "img/motochefe.jpg",
+                "LEVAMOTORS": "img/leva.webp",
+                "YADEA": "img/yadea.jpg"
+            };
+
+            Object.keys(resumoClientes).sort().forEach(cli => {
+                let dadosCli = resumoClientes[cli];
+                let logoSrc = logosClientes[cli] || "";
+                
+                let listaModelosHTML = Object.keys(dadosCli.modelos).sort().map(mod => {
+                    return `
+                        <div class="model-list-item">
+                            <span class="model-name">${mod}</span>
+                            <div class="model-dots"></div>
+                            <span class="model-qtd">${dadosCli.modelos[mod]} <small>un</small></span>
+                        </div>
+                    `;
+                }).join('');
+                
+                let headerLogoHTML = logoSrc 
+                    ? `<img src="${logoSrc}" alt="${cli}" class="client-overview-logo">` 
+                    : `<h4 class="client-overview-name">${cli}</h4>`;
+                
+                containerClientes.innerHTML += `
+                    <div class="client-overview-card">
+                        <div class="client-card-header">
+                            ${headerLogoHTML}
+                            <div class="client-total-badge">${dadosCli.total}</div>
+                        </div>
+                        <div class="client-models-list">
+                            ${listaModelosHTML}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        const horasGlobais = ordenarHorasTurno(Object.keys(dados.geral.porHora));
+        const qtdGlobais = horasGlobais.map(h => dados.geral.porHora[h]);
+        
+        renderizarGraficoHora(horasGlobais, qtdGlobais);
+        renderizarBancadas(dados.porResource);
+
+        statusBadge.innerHTML = '<span class="status-indicator"></span> DADOS ATUALIZADOS';
+        statusBadge.style.color = '#10B981'; 
+
+    } catch (error) {
+        console.error("Erro:", error);
+        statusBadge.innerHTML = '<span class="status-indicator"></span> ERRO DE CONEXÃO';
+        statusBadge.style.color = '#EF4444'; 
+    }
+}
+
+function renderizarGraficoHora(labels, data) {
+    const ctx = document.getElementById('graficoHora').getContext('2d');
+    
+    if (chartHora) {
+        chartHora.data.labels = labels;
+        chartHora.data.datasets[0].data = data;
+        chartHora.update();
+    } else {
+        const gradient = ctx.createLinearGradient(0, 0, 0, 140);
+        gradient.addColorStop(0, 'rgba(6, 182, 212, 0.5)');
+        gradient.addColorStop(1, 'rgba(6, 182, 212, 0.0)');
+
+        chartHora = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    borderColor: '#06B6D4',
+                    backgroundColor: gradient,
+                    borderWidth: 4,
+                    pointBackgroundColor: '#FFFFFF',
+                    pointBorderColor: '#06B6D4',
+                    pointRadius: 6,
+                    pointHoverRadius: 8,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                layout: { padding: { left: 20, right: 20, top: 15, bottom: 5 } },
+                plugins: { legend: { display: false }, tooltip: { enabled: true } },
+                scales: { 
+                    x: { display: false }, 
+                    y: { display: false, min: 0 } 
+                }
+            }
+        });
+    }
+    renderizarTimeline(labels, data);
+}
+
+function renderizarTimeline(labels, data) {
+    const container = document.getElementById('timeline-labels');
+    container.innerHTML = '';
+
+    labels.forEach((label, index) => {
+        let horaCurta = label.substring(0, 2); 
+        let qtd = data[index];
+
+        const item = document.createElement('div');
+        item.className = 'timeline-item';
+        item.innerHTML = `
+            <span class="t-qty">${qtd}</span>
+            <span class="t-hour">${horaCurta}h</span>
+        `;
+        container.appendChild(item);
+    });
+}
+
+function renderizarBancadas(porResource) {
+    const container = document.getElementById('lista-bancadas');
+    container.innerHTML = '';
+
+    const gruposDeRotas = {};
+    const dataSelecionada = document.getElementById('data-producao').value;
+    
+    // Pega a data de hoje formatada no fuso local para comparar
+    const hoje = new Date();
+    const ano = hoje.getFullYear();
+    const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+    const dia = String(hoje.getDate()).padStart(2, '0');
+    const dataHojeStr = `${ano}-${mes}-${dia}`;
+
+    Object.keys(porResource).forEach(nomeBancada => {
+        const dadosBancada = porResource[nomeBancada];
+        const routeName = dadosBancada.routeName || "PRODUÇÃO GERAL";
+        
+        let familiaCurta = formatarNomeFamilia(dadosBancada.familyName);
+
+        // --- 1. CÁLCULO DA MÉDIA (FILTRO MEDIANA) ---
+        let mediaTexto = "-";
+        let mediaSegundos = 0;
+        
+        if (dadosBancada.seriais && dadosBancada.seriais.length > 1) {
+            let timestamps = dadosBancada.seriais.map(s => new Date(s.exata).getTime()).sort((a, b) => a - b);
+            let intervalos = [];
+            
+            for (let i = 1; i < timestamps.length; i++) {
+                intervalos.push((timestamps[i] - timestamps[i - 1]) / 1000);
+            }
+            
+            let intervalosOrdenados = [...intervalos].sort((a, b) => a - b);
+            let meio = Math.floor(intervalosOrdenados.length / 2);
+            let mediana = intervalosOrdenados.length % 2 !== 0 
+                ? intervalosOrdenados[meio] 
+                : (intervalosOrdenados[meio - 1] + intervalosOrdenados[meio]) / 2;
+            
+            let limiteDinamico = mediana * 2.5; 
+            let intervalosValidos = intervalos.filter(tempo => tempo <= limiteDinamico);
+            
+            if (intervalosValidos.length > 0) {
+                let somaReal = intervalosValidos.reduce((acc, val) => acc + val, 0);
+                mediaSegundos = Math.floor(somaReal / intervalosValidos.length);
+                
+                if (mediaSegundos > 60) {
+                    let min = Math.floor(mediaSegundos / 60);
+                    let seg = mediaSegundos % 60;
+                    mediaTexto = `${min}m ${seg}s`;
+                } else {
+                    mediaTexto = `${mediaSegundos}s`;
+                }
+            } else {
+                mediaTexto = "N/A";
+            }
+        } else {
+            mediaTexto = "N/A"; 
+        }
+
+        // --- 2. CÁLCULO DA PREVISÃO DE FECHAMENTO DO TURNO ---
+        let previsaoTexto = "-";
+
+        if (dataSelecionada !== dataHojeStr) {
+            previsaoTexto = "FIM"; // Se for um dia do passado, o turno já acabou
+        } else if (mediaSegundos > 0) {
+            let agora = new Date();
+            let minutosAtuais = (agora.getHours() * 60) + agora.getMinutes();
+            let fimTurno = new Date(agora);
+            let turnoAtivo = true;
+
+            if (minutosAtuais >= 360 && minutosAtuais < 948) {
+                // Comercial A: Termina 15:48
+                fimTurno.setHours(15, 48, 0, 0);
+            } else if (minutosAtuais >= 948 || minutosAtuais <= 96) {
+                // Comercial B: Termina 01:36 do dia seguinte
+                if (minutosAtuais >= 948) {
+                    fimTurno.setDate(fimTurno.getDate() + 1);
+                }
+                fimTurno.setHours(1, 36, 0, 0);
+            } else {
+                turnoAtivo = false; // Madrugada fora de turno
+            }
+
+            if (turnoAtivo) {
+                let segundosRestantes = (fimTurno.getTime() - agora.getTime()) / 1000;
+                if (segundosRestantes > 0) {
+                    let projecaoRestante = Math.floor(segundosRestantes / mediaSegundos);
+                    previsaoTexto = dadosBancada.total + projecaoRestante;
+                }
+            }
+        }
+
+        if (!gruposDeRotas[routeName]) {
+            gruposDeRotas[routeName] = [];
+        }
+        
+        gruposDeRotas[routeName].push({
+            nome: nomeBancada,
+            total: dadosBancada.total,
+            familia: familiaCurta,
+            tempoMedio: mediaTexto,
+            previsao: previsaoTexto
+        });
+    });
+
+    Object.keys(gruposDeRotas).sort().forEach(rota => {
+        const headerRota = document.createElement('h4');
+        headerRota.className = 'route-section-title';
+        headerRota.innerText = rota;
+        container.appendChild(headerRota);
+
+        const grid = document.createElement('div');
+        grid.className = 'bancadas-grid';
+
+        gruposDeRotas[rota].sort((a, b) => a.nome.localeCompare(b.nome));
+
+        gruposDeRotas[rota].forEach(b => {
+            const card = document.createElement('div');
+            card.className = 'ui-card';
+            card.onclick = () => abrirDetalhes(b.nome);
+            
+            // HTML DO CARD ATUALIZADO (Previsão no lugar de Unidades)
+            card.innerHTML = `
+                <div class="top-section">
+                    <div class="border"></div>
+                    <div class="icons">
+                        <div class="resource-name-top">${b.nome}</div>
+                    </div>
+                    <div class="card-bancada-qtd">${b.total}</div>
+                </div>
+                <div class="bottom-section">
+                    <div class="row row1">
+                        <div class="item">
+                            <span class="big-text" style="color: #FBBF24;">${b.previsao}</span>
+                            <span class="regular-text">Previsão</span>
+                        </div>
+                        <div class="item">
+                            <span class="big-text">${b.familia}</span>
+                            <span class="regular-text">Modelo</span>
+                        </div>
+                        <div class="item">
+                            <span class="big-text tempo-medio">${b.tempoMedio}</span>
+                            <span class="regular-text">Média</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+        container.appendChild(grid);
+    });
+}
+
+function abrirDetalhes(nomeBancada) {
+    if(!cacheDadosGerais) return;
+
+    const dadosBancada = cacheDadosGerais.porResource[nomeBancada];
+
+    document.getElementById('detalhe-titulo-bancada').innerText = nomeBancada;
+    document.getElementById('detalhe-total-bancada').innerText = `Total: ${dadosBancada.total}`;
+
+    const tbodySeriais = document.getElementById('tabela-seriais-bancada');
+    tbodySeriais.innerHTML = '';
+    
+    const seriaisOrdenados = [...dadosBancada.seriais].sort((a, b) => {
+        return new Date(a.exata) - new Date(b.exata);
+    });
+    
+    seriaisOrdenados.forEach(item => {
+        let horaRegistro = new Date(item.exata).toLocaleTimeString('pt-BR');
+        
+        let badgeTurno = item.turno === 'A' 
+            ? '<span class="badge-turno turno-a">TURNO A</span>' 
+            : (item.turno === 'B' ? '<span class="badge-turno turno-b">TURNO B</span>' : '<span class="badge-turno">EXTRA</span>');
+        
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>
+                <span class="serial-badge">${item.numero}</span> 
+                ${badgeTurno}
+            </td>
+            <td class="text-right" style="color: #64748B;">${horaRegistro}</td>
+        `;
+        tbodySeriais.appendChild(tr);
+    });
+
+    document.getElementById('view-dashboard').style.display = 'none';
+    document.getElementById('view-detalhes').style.display = 'flex';
+}
+
+function voltarParaDashboard() {
+    document.getElementById('view-detalhes').style.display = 'none';
+    document.getElementById('view-dashboard').style.display = 'flex';
+}
